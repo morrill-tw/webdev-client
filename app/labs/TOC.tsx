@@ -50,7 +50,19 @@ const LINKS = [
   {
     href: "https://github.com/morrill-tw/webdev-client",
     id: "my-github-repo",
-    label: "Tyler Morrill - Github Repo",
+    label: "Tyler Morrill - Client Github Repo",
+    match: () => false,
+  },
+  {
+    href: "https://github.com/morrill-tw/webdev-server",
+    id: "my-github-repo-server",
+    label: "Tyler Morrill - Server Github Repo",
+    match: () => false,
+  },
+  {
+    href: "https://webdev-server-4oeh.onrender.com",
+    id: "server-link",
+    label: "Server",
     match: () => false,
   },
 ] as const;
