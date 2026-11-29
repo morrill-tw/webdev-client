@@ -18,7 +18,7 @@ export default function WorkingWithRemoteArraysAsync() {
   const fetchTodos = async () => {
     setTodos(await client.fetchTodos());
   };
-  const removeTodo = async (todo) => {
+  const removeTodo = async (todo: Todo) => {
     setTodos(await client.removeTodo(todo));
   };
   const createNewTodo = async () => {
@@ -31,7 +31,7 @@ export default function WorkingWithRemoteArraysAsync() {
     });
     setTodos([...todos, newTodo]);
   };
-  const deleteTodo = async (todo) => {
+  const deleteTodo = async (todo: Todo) => {
     try {
       await client.deleteTodo(todo);
       setTodos(todos.filter((t) => t.id !== todo.id));
