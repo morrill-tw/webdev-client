@@ -21,7 +21,7 @@ export default function Module({ module }: { module: CourseModule }) {
         ) : (
           <span>{module.name}</span>
         )}
-        <ModuleControlButtons moduleId={module._id} />
+        <ModuleControlButtons module={module} />
       </div>
       <ul className="wd-lessons m-0 list-none p-0">
         {module.lessons?.map((lesson) => (

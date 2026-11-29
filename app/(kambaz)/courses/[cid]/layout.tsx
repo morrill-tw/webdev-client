@@ -6,8 +6,7 @@ import { FaAlignJustify } from "react-icons/fa6";
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
 import { useCoursesStore } from "../../store/coursesStore";
-import { useEnrollmentsStore } from "../../store/enrollmentsStore";
-import { useAccountContext } from "../../account/AccountContext";
+import * as client from "../client";
 
 export default function CoursesLayout({
   children,
@@ -17,18 +16,33 @@ export default function CoursesLayout({
   const { cid } = useParams();
   const courseId = typeof cid === "string" ? cid : "";
   const courses = useCoursesStore((state) => state.courses);
+  const setCourses = useCoursesStore((state) => state.setCourses);
   const course = courses.find((c) => c._id === courseId);
   const [showCourseNav, setShowCourseNav] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const router = useRouter();
-  const { currentUser } = useAccountContext();
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  const allowed = enrollments.some(
-    (e) => e.user === currentUser?._id && e.course === courseId,
-  );
+  // The server is the source of truth for enrollment, so ask it for my courses.
+  const allowed = loaded && course !== undefined;
 
   useEffect(() => {
-    if (!allowed) router.replace("/dashboard");
-  }, [allowed, router]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const mine = await client.findMyCourses();
+        if (!cancelled) setCourses(mine);
+      } catch {
+        if (!cancelled) setCourses([]);
+      }
+      if (!cancelled) setLoaded(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [setCourses]);
+
+  useEffect(() => {
+    if (loaded && !allowed) router.replace("/dashboard");
+  }, [loaded, allowed, router]);
 
   if (!allowed) return null;
 
