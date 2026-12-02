@@ -28,7 +28,7 @@ export const createUser = async (user: {
   const response = await axiosWithCredentials.post(USERS_API, user);
   return response.data;
 };
-export const updateUser = async (user: User) => {
+export const updateUser = async (user: Partial<User> & { _id: string }) => {
   const response = await axiosWithCredentials.put(
     `${USERS_API}/${user._id}`,
     user,
