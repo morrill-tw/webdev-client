@@ -5,8 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa6";
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
-import { useCoursesStore } from "../../store/coursesStore";
+import { Course, useCoursesStore } from "../../store/coursesStore";
 import * as client from "../client";
+import { useAccountContext } from "../../account/AccountContext";
 
 export default function CoursesLayout({
   children,
@@ -23,12 +24,18 @@ export default function CoursesLayout({
   const router = useRouter();
   // The server is the source of truth for enrollment, so ask it for my courses.
   const allowed = loaded && course !== undefined;
+  const { currentUser } = useAccountContext();
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const mine = await client.findMyCourses();
+        let mine: Course[];
+        if (currentUser != null) {
+          mine = await client.findMyCourses(currentUser._id);
+        } else {
+          mine = [];
+        }
         if (!cancelled) setCourses(mine);
       } catch {
         if (!cancelled) setCourses([]);

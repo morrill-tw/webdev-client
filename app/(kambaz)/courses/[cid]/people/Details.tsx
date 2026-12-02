@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { FaCheck, FaUserCircle } from "react-icons/fa";
 import { FaPencil } from "react-icons/fa6";
 import { IoCloseSharp } from "react-icons/io5";
-import * as client from "../../../../account/client";
-import type { User } from "../../../../account/users/page";
+import * as client from "../../../account/client";
+import type { User } from "../../../account/users/page";
 
 export default function PeopleDetails({
   uid,

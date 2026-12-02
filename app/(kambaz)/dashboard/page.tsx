@@ -1,112 +1,70 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import CourseCard from "./CourseCard";
-import * as client from "../courses/client";
 import {
   emptyCourse,
   useCoursesStore,
   type Course,
 } from "../store/coursesStore";
-import { useEnrollmentsStore } from "../store/enrollmentsStore";
 import { useAccountContext } from "../account/AccountContext";
+import * as client from "../courses/client";
 
 export default function Dashboard() {
-  const enroll = useEnrollmentsStore((state) => state.enroll);
-  const unenroll = useEnrollmentsStore((state) => state.unenroll);
-  const { currentUser } = useAccountContext();
-  // The global store keeps meaning "my courses" because other pages read it.
-  const myCourses = useCoursesStore((state) => state.courses);
+  const courses = useCoursesStore((state) => state.courses);
   const setCourses = useCoursesStore((state) => state.setCourses);
-  const [allCourses, setAllCourses] = useState<Course[]>([]);
-  const [showAll, setShowAll] = useState(false);
   const [course, setCourse] = useState<Course>(emptyCourse);
+  const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
+  const { currentUser } = useAccountContext();
 
-  const enrolledIds = new Set(myCourses.map((c) => c._id));
-  const courses = showAll ? allCourses : myCourses;
-
-  async function loadCourses() {
-    try {
-      setCourses(await client.findMyCourses());
-    } catch {
-      setCourses([]);
+  const reload = useCallback(async () => {
+    setCourses(await client.fetchAllCourses());
+    let mine: Course[];
+    if (currentUser != null) {
+      mine = await client.findMyCourses(currentUser._id);
+    } else {
+      mine = [];
     }
-    try {
-      setAllCourses(await client.fetchAllCourses());
-    } catch {
-      setAllCourses([]);
-    }
-  }
-
-  async function onEnrollCourse(courseId: string) {
-    if (!currentUser) return;
-    try {
-      await client.enrollInCourse(courseId);
-      enroll(currentUser._id, courseId);
-      await loadCourses();
-    } catch {
-      /* companion server may be down */
-    }
-  }
-
-  async function onUnenrollCourse(courseId: string) {
-    if (!currentUser) return;
-    try {
-      await client.unenrollFromCourse(courseId);
-      unenroll(currentUser._id, courseId);
-      await loadCourses();
-    } catch {
-      /* companion server may be down */
-    }
-  }
+    setEnrolledIds(mine.map((item) => item._id));
+  }, [setCourses]);
 
   useEffect(() => {
-    // Courses live on Express, so the first paint requests them.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- load replaces the empty list
-    void loadCourses();
-  }, []);
+    let active = true;
+    (async () => {
+      const all: Course[] = await client.fetchAllCourses();
+      let mine: Course[];
+      if (currentUser != null) {
+        mine = await client.findMyCourses(currentUser._id);
+      } else {
+        mine = [];
+      }
+      if (!active) return;
+      setCourses(all);
+      setEnrolledIds(mine.map((item) => item._id));
+    })();
+    return () => {
+      active = false;
+    };
+  }, [currentUser, setCourses]);
 
-  async function onAddCourse() {
-    try {
-      await client.createCourse(course);
-      await loadCourses();
-    } catch {
-      /* companion server may be down */
-    }
-  }
+  const onAddCourse = async () => {
+    await client.createCourse(course);
+    await reload();
+  };
 
-  async function onUpdateCourse() {
-    try {
-      await client.updateCourse(course);
-      await loadCourses();
-    } catch {
-      /* companion server may be down */
-    }
-  }
+  const onUpdateCourse = async () => {
+    await client.updateCourse(course);
+    await reload();
+  };
 
-  async function onDeleteCourse(courseId: string) {
-    try {
-      await client.deleteCourse(courseId);
-      await loadCourses();
-    } catch {
-      /* companion server may be down */
-    }
-  }
+  const onDeleteCourse = async (courseId: string) => {
+    await client.deleteCourse(courseId);
+    await reload();
+  };
 
   return (
     <div id="wd-dashboard">
-      <div className="flex items-center justify-between gap-2">
-        <h1 id="wd-dashboard-title">Dashboard</h1>
-        <button
-          type="button"
-          id="wd-enrollments-toggle"
-          aria-pressed={showAll}
-          className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-          onClick={() => setShowAll(!showAll)}
-        >
-          Enrollments
-        </button>
-      </div>
+      <h1 id="wd-dashboard-title">Dashboard</h1>
       <hr />
       <h5 className="flex flex-wrap items-center gap-2">
         New Course
@@ -151,9 +109,8 @@ export default function Dashboard() {
           <CourseCard
             key={c._id}
             course={c}
-            enrolled={enrolledIds.has(c._id)}
-            onEnroll={() => onEnrollCourse(c._id)}
-            onUnenroll={() => onUnenrollCourse(c._id)}
+            enrolledIds={enrolledIds}
+            onChange={reload}
             onEdit={() => setCourse(c)}
             onDelete={() => onDeleteCourse(c._id)}
           />

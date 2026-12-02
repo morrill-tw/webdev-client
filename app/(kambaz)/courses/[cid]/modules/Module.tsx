@@ -1,3 +1,4 @@
+import * as client from "../../client";
 import Lesson from "./Lesson";
 import ModuleControlButtons from "./ModuleControlButtons";
 import { useModulesStore, type CourseModule } from "../../../store/modulesStore";
@@ -14,7 +15,11 @@ export default function Module({ module }: { module: CourseModule }) {
             onChange={(e) => updateModule({ ...module, name: e.target.value })}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
-                updateModule({ ...module, editing: false });
+                const { editing, ...saved } = module;
+                void editing;
+                client.updateModule(saved).then(() => {
+                  updateModule({ ...saved, editing: false });
+                });
               }
             }}
           />
