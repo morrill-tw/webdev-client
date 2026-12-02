@@ -9,7 +9,7 @@ export async function GET() {
   } catch {
     return Response.json(
       {
-        mongo: "unknown",
+        mongo: false,
         database: null,
         note: "unable to reach server",
       },
