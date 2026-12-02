@@ -10,7 +10,7 @@ export default function Connection() {
 
   const readStatus = async () => {
     try {
-      const { data } = await axios.get(`${HTTP_SERVER}/lab6/connection`);
+      const { data } = await axios.get(`${HTTP_SERVER}/lab6/status`);
       setStatus(`${data.mongo} (${data.database}) – ${data.note}`);
     } catch {
       setStatus("unable to reach server");
